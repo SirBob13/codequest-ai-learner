@@ -22,8 +22,8 @@ export const Header = () => {
         <div className="flex items-center justify-between">
           {/* Logo */}
           <div className="flex items-center gap-3">
-            <img src={codeQuestLogo} alt="CodeQuest" className="h-10 w-auto" />
-            <h1 className="text-2xl font-bold text-neon-green">CodeQuest</h1>
+            <img src={codeQuestLogo} alt="Bob Quest" className="h-10 w-auto" />
+            <h1 className="text-2xl font-bold text-neon-green">Bob Quest</h1>
           </div>
 
           {/* User Stats */}

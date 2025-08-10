@@ -28,11 +28,11 @@ export const LandingHero = ({ onEnterDashboard }: { onEnterDashboard: () => void
           <div className="space-y-4">
             <img 
               src={codeQuestLogo} 
-              alt="CodeQuest" 
+              alt="Bob Quest" 
               className="h-20 w-auto mx-auto animate-pulse-glow"
             />
             <h1 className="text-5xl md:text-7xl font-bold">
-              <span className="text-neon-green">Code</span>
+              <span className="text-neon-green">Bob</span>
               <span className="text-electric-blue">Quest</span>
             </h1>
             <p className="text-xl md:text-2xl text-muted-foreground max-w-2xl mx-auto">
