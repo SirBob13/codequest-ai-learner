@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import codeQuestLogo from "@/assets/codequest-logo.png";
+import bobQuestLogo from "@/assets/bobquest-logo.png";
 import { Zap, Trophy, Flame } from "lucide-react";
 
 export const Header = () => {
@@ -22,7 +22,7 @@ export const Header = () => {
         <div className="flex items-center justify-between">
           {/* Logo */}
           <div className="flex items-center gap-3">
-            <img src={codeQuestLogo} alt="Bob Quest" className="h-10 w-auto" />
+            <img src={bobQuestLogo} alt="Bob Quest" className="h-10 w-auto" />
             <h1 className="text-2xl font-bold text-neon-green">Bob Quest</h1>
           </div>
 

@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import heroBackground from "@/assets/hero-background.jpg";
-import codeQuestLogo from "@/assets/codequest-logo.png";
+import bobQuestLogo from "@/assets/bobquest-logo.png";
 import { Play, Zap, Trophy, Target, Users } from "lucide-react";
 
 export const LandingHero = ({ onEnterDashboard }: { onEnterDashboard: () => void }) => {
@@ -27,7 +27,7 @@ export const LandingHero = ({ onEnterDashboard }: { onEnterDashboard: () => void
           {/* Logo and Title */}
           <div className="space-y-4">
             <img 
-              src={codeQuestLogo} 
+              src={bobQuestLogo} 
               alt="Bob Quest" 
               className="h-20 w-auto mx-auto animate-pulse-glow"
             />
