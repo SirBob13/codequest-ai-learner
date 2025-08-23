@@ -1,1 +1,13 @@
 project_id = "wtetcxpmctbjwkpkzvyu"
+
+[functions.challenges-today]
+verify_jwt = false
+
+[functions.challenge-start]
+verify_jwt = false
+
+[functions.challenge-submit]
+verify_jwt = true
+
+[functions.challenge-solution]
+verify_jwt = false

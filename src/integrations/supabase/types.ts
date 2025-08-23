@@ -14,7 +14,169 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      challenges: {
+        Row: {
+          category: string
+          created_at: string
+          date_assigned: string
+          description: string
+          difficulty: string
+          id: string
+          problem_statement: string
+          sample_cases: Json
+          solution_code: Json
+          test_cases: Json
+          time_estimate: string
+          title: string
+          xp_reward: number
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          date_assigned?: string
+          description: string
+          difficulty: string
+          id?: string
+          problem_statement: string
+          sample_cases: Json
+          solution_code: Json
+          test_cases: Json
+          time_estimate: string
+          title: string
+          xp_reward?: number
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          date_assigned?: string
+          description?: string
+          difficulty?: string
+          id?: string
+          problem_statement?: string
+          sample_cases?: Json
+          solution_code?: Json
+          test_cases?: Json
+          time_estimate?: string
+          title?: string
+          xp_reward?: number
+        }
+        Relationships: []
+      }
+      daily_challenge_assignments: {
+        Row: {
+          assigned_date: string
+          challenge_id: string
+          created_at: string
+          id: string
+          position: number
+        }
+        Insert: {
+          assigned_date?: string
+          challenge_id: string
+          created_at?: string
+          id?: string
+          position: number
+        }
+        Update: {
+          assigned_date?: string
+          challenge_id?: string
+          created_at?: string
+          id?: string
+          position?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "daily_challenge_assignments_challenge_id_fkey"
+            columns: ["challenge_id"]
+            isOneToOne: false
+            referencedRelation: "challenges"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          challenges_completed: number
+          created_at: string
+          current_streak: number
+          display_name: string | null
+          id: string
+          longest_streak: number
+          total_xp: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          challenges_completed?: number
+          created_at?: string
+          current_streak?: number
+          display_name?: string | null
+          id?: string
+          longest_streak?: number
+          total_xp?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          challenges_completed?: number
+          created_at?: string
+          current_streak?: number
+          display_name?: string | null
+          id?: string
+          longest_streak?: number
+          total_xp?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_challenge_attempts: {
+        Row: {
+          attempts_count: number
+          challenge_id: string
+          code: Json | null
+          completed_at: string | null
+          created_at: string
+          id: string
+          status: string
+          updated_at: string
+          user_id: string
+          xp_earned: number | null
+        }
+        Insert: {
+          attempts_count?: number
+          challenge_id: string
+          code?: Json | null
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          status: string
+          updated_at?: string
+          user_id: string
+          xp_earned?: number | null
+        }
+        Update: {
+          attempts_count?: number
+          challenge_id?: string
+          code?: Json | null
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+          xp_earned?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_challenge_attempts_challenge_id_fkey"
+            columns: ["challenge_id"]
+            isOneToOne: false
+            referencedRelation: "challenges"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never

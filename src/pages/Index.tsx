@@ -1,78 +1,61 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { LandingHero } from "@/components/LandingHero";
 import { Header } from "@/components/Header";
 import { DashboardStats } from "@/components/DashboardStats";
 import { ChallengeCard } from "@/components/ChallengeCard";
 import { Leaderboard } from "@/components/Leaderboard";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+
+interface DailyChallenge {
+  position: number;
+  challenges: {
+    id: string;
+    title: string;
+    description: string;
+    difficulty: "Easy" | "Medium" | "Hard";
+    category: string;
+    xp_reward: number;
+    time_estimate: string;
+  };
+}
 
 const Index = () => {
   const [showDashboard, setShowDashboard] = useState(false);
+  const [dailyChallenges, setDailyChallenges] = useState<DailyChallenge[]>([]);
+  const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
+  const { toast } = useToast();
 
-  // Mock challenges data
-  const challenges = [
-    {
-      id: 1,
-      title: "Two Sum",
-      description: "Find two numbers in an array that add up to a target sum",
-      difficulty: "Easy" as const,
-      xpReward: 100,
-      timeEstimate: "15 min",
-      category: "Arrays",
-      completed: true,
-      locked: false
-    },
-    {
-      id: 2,
-      title: "Reverse Linked List",
-      description: "Reverse a singly linked list iteratively and recursively",
-      difficulty: "Medium" as const,
-      xpReward: 200,
-      timeEstimate: "30 min",
-      category: "Linked Lists",
-      completed: true,
-      locked: false,
-      progress: 100
-    },
-    {
-      id: 3,
-      title: "Binary Tree Traversal",
-      description: "Implement in-order, pre-order, and post-order traversals",
-      difficulty: "Medium" as const,
-      xpReward: 250,
-      timeEstimate: "45 min",
-      category: "Trees",
-      completed: false,
-      locked: false,
-      progress: 60
-    },
-    {
-      id: 4,
-      title: "Dynamic Programming - Fibonacci",
-      description: "Optimize fibonacci calculation using dynamic programming",
-      difficulty: "Hard" as const,
-      xpReward: 400,
-      timeEstimate: "60 min",
-      category: "Dynamic Programming",
-      completed: false,
-      locked: false
-    },
-    {
-      id: 5,
-      title: "Graph BFS/DFS",
-      description: "Implement breadth-first and depth-first search algorithms",
-      difficulty: "Hard" as const,
-      xpReward: 500,
-      timeEstimate: "90 min",
-      category: "Graphs",
-      completed: false,
-      locked: true
+  useEffect(() => {
+    if (showDashboard) {
+      fetchDailyChallenges();
     }
-  ];
+  }, [showDashboard]);
+
+  const fetchDailyChallenges = async () => {
+    try {
+      const { data, error } = await supabase.functions.invoke('challenges-today');
+      
+      if (error) throw error;
+      
+      setDailyChallenges(data.challenges || []);
+    } catch (error) {
+      console.error('Error fetching challenges:', error);
+      toast({
+        title: "Error",
+        description: "Failed to load today's challenges",
+        variant: "destructive"
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleStartChallenge = (challengeId: number) => {
-    console.log(`Starting challenge ${challengeId}`);
-    // Here you would navigate to the challenge interface
+    navigate(`/challenge/${challengeId}`);
   };
 
   if (!showDashboard) {
@@ -104,15 +87,32 @@ const Index = () => {
               <h2 className="text-3xl font-bold text-electric-blue mb-2">Today's Challenges</h2>
               <p className="text-muted-foreground">Complete challenges to earn XP and climb the leaderboard</p>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {challenges.map((challenge) => (
-                <ChallengeCard 
-                  key={challenge.id}
-                  challenge={challenge}
-                  onStart={handleStartChallenge}
-                />
-              ))}
-            </div>
+            {loading ? (
+              <div className="text-center py-8">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-neon-green mx-auto mb-4"></div>
+                <p className="text-muted-foreground">Loading today's challenges...</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {dailyChallenges.map((assignment) => (
+                  <ChallengeCard 
+                    key={assignment.challenges.id}
+                    challenge={{
+                      id: parseInt(assignment.challenges.id),
+                      title: assignment.challenges.title,
+                      description: assignment.challenges.description,
+                      difficulty: assignment.challenges.difficulty,
+                      xpReward: assignment.challenges.xp_reward,
+                      timeEstimate: assignment.challenges.time_estimate,
+                      category: assignment.challenges.category,
+                      completed: false,
+                      locked: false
+                    }}
+                    onStart={handleStartChallenge}
+                  />
+                ))}
+              </div>
+            )}
           </TabsContent>
 
           <TabsContent value="leaderboard">
