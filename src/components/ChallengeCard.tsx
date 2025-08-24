@@ -5,7 +5,7 @@ import { Progress } from "@/components/ui/progress";
 import { Play, Clock, Star, CheckCircle, Lock } from "lucide-react";
 
 interface Challenge {
-  id: number;
+  id: string;
   title: string;
   description: string;
   difficulty: "Easy" | "Medium" | "Hard";
@@ -19,7 +19,7 @@ interface Challenge {
 
 interface ChallengeCardProps {
   challenge: Challenge;
-  onStart: (challengeId: number) => void;
+  onStart: (challengeId: string) => void;
 }
 
 export const ChallengeCard = ({ challenge, onStart }: ChallengeCardProps) => {

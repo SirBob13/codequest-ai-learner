@@ -54,7 +54,7 @@ const Index = () => {
     }
   };
 
-  const handleStartChallenge = (challengeId: number) => {
+  const handleStartChallenge = (challengeId: string) => {
     navigate(`/challenge/${challengeId}`);
   };
 
@@ -98,7 +98,7 @@ const Index = () => {
                   <ChallengeCard 
                     key={assignment.challenges.id}
                     challenge={{
-                      id: parseInt(assignment.challenges.id),
+                      id: assignment.challenges.id,
                       title: assignment.challenges.title,
                       description: assignment.challenges.description,
                       difficulty: assignment.challenges.difficulty,
