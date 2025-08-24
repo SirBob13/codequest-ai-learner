@@ -28,7 +28,7 @@ Deno.serve(async (req) => {
 
     const { data: challenge, error } = await supabase
       .from('challenges')
-      .select('id, title, description, problem_statement, difficulty, category, xp_reward, time_estimate, sample_cases')
+      .select('*')
       .eq('id', challengeId)
       .single()
 

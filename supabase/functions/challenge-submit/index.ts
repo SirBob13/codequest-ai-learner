@@ -5,36 +5,56 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
-// Simple code execution simulation (in production, use secure Docker sandboxing)
-const executeCode = async (code: string, language: string, testCases: any[]) => {
+// Code execution and validation for HTML/CSS/JS
+const validateCode = async (code: string, language: string, challenge: any) => {
   try {
-    // This is a simplified version - in production, use Docker containers
     const results = []
     
-    for (const testCase of testCases) {
-      try {
-        let result
-        if (language === 'javascript') {
-          // Create a function and test it
-          const funcCode = `(${code})`
-          const func = eval(funcCode)
-          result = func(testCase.input.nums || testCase.input.s || testCase.input.head || testCase.input.root, testCase.input.target)
-        } else if (language === 'python') {
-          // For Python, this would need a proper execution environment
-          // This is just a placeholder
-          result = testCase.output // Simplified for demo
+    if (language === 'javascript' && challenge.expected_elements?.test_cases) {
+      // JavaScript function testing
+      for (const testCase of challenge.expected_elements.test_cases) {
+        try {
+          const funcCode = code.includes('function') ? code : challenge.function_signature + '\n' + code
+          const func = eval(`(${funcCode}); ${challenge.expected_elements.function_name}`)
+          const result = func(testCase.input)
+          const passed = JSON.stringify(result) === JSON.stringify(testCase.output)
+          results.push({ passed, expected: testCase.output, actual: result })
+        } catch (err) {
+          results.push({ passed: false, error: err.message, expected: testCase.output, actual: null })
         }
-        
-        const passed = JSON.stringify(result) === JSON.stringify(testCase.output)
-        results.push({ passed, expected: testCase.output, actual: result })
-      } catch (err) {
-        results.push({ passed: false, error: err.message, expected: testCase.output, actual: null })
       }
+    } else if (language === 'html' && challenge.expected_elements?.required_tags) {
+      // HTML validation - check for required elements
+      const requiredTags = challenge.expected_elements.required_tags || []
+      const hasAllTags = requiredTags.every(tag => 
+        code.toLowerCase().includes(`<${tag}`) || code.toLowerCase().includes(`<${tag} `)
+      )
+      
+      results.push({ 
+        passed: hasAllTags, 
+        expected: `HTML containing: ${requiredTags.join(', ')}`,
+        actual: hasAllTags ? 'All required tags found' : 'Missing required tags'
+      })
+    } else if (language === 'css' && challenge.expected_elements?.required_properties) {
+      // CSS validation - check for required properties
+      const requiredProps = challenge.expected_elements.required_properties || []
+      const hasAllProps = requiredProps.every(prop => 
+        code.toLowerCase().includes(prop.toLowerCase())
+      )
+      
+      results.push({ 
+        passed: hasAllProps, 
+        expected: `CSS containing: ${requiredProps.join(', ')}`,
+        actual: hasAllProps ? 'All required properties found' : 'Missing required properties'
+      })
+    } else {
+      // Default pass for basic code submission
+      results.push({ passed: true, expected: 'Code submitted', actual: 'Code submitted' })
     }
     
     return results
   } catch (error) {
-    throw new Error(`Execution failed: ${error.message}`)
+    throw new Error(`Validation failed: ${error.message}`)
   }
 }
 
@@ -71,10 +91,10 @@ Deno.serve(async (req) => {
       })
     }
 
-    // Fetch challenge test cases
+    // Fetch challenge details for validation
     const { data: challenge, error: challengeError } = await supabase
       .from('challenges')
-      .select('test_cases, xp_reward')
+      .select('expected_elements, xp_reward, language')
       .eq('id', challengeId)
       .single()
 
@@ -85,8 +105,8 @@ Deno.serve(async (req) => {
       })
     }
 
-    // Execute code against test cases
-    const testResults = await executeCode(code, language, challenge.test_cases)
+    // Validate code against challenge requirements
+    const testResults = await validateCode(code, language, challenge)
     const allPassed = testResults.every(result => result.passed)
     
     // Update or create user attempt

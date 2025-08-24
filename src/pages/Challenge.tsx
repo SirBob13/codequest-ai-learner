@@ -18,7 +18,11 @@ interface Challenge {
   category: string;
   xp_reward: number;
   time_estimate: string;
-  sample_cases: any[];
+  example_input: string;
+  example_output: string;
+  function_signature?: string;
+  language: string[];
+  expected_elements: any;
 }
 
 interface TestResult {
@@ -35,11 +39,11 @@ export default function Challenge() {
   
   const [challenge, setChallenge] = useState<Challenge | null>(null);
   const [loading, setLoading] = useState(true);
-  const [code, setCode] = useState({ python: "", javascript: "" });
-  const [activeLanguage, setActiveLanguage] = useState<"python" | "javascript">("javascript");
+  const [code, setCode] = useState({ html: "", css: "", javascript: "" });
+  const [activeLanguage, setActiveLanguage] = useState<"html" | "css" | "javascript">("html");
   const [testResults, setTestResults] = useState<TestResult[]>([]);
   const [isRunning, setIsRunning] = useState(false);
-  const [solution, setSolution] = useState<{ python: string; javascript: string } | null>(null);
+  const [solution, setSolution] = useState<{ html?: string; css?: string; javascript?: string } | null>(null);
   const [showSolution, setShowSolution] = useState(false);
 
   useEffect(() => {
@@ -47,6 +51,23 @@ export default function Challenge() {
       fetchChallenge(id);
     }
   }, [id]);
+
+  useEffect(() => {
+    if (challenge) {
+      // Set initial code based on challenge type
+      if (challenge.category === 'JavaScript' && challenge.function_signature) {
+        setCode(prev => ({ ...prev, javascript: challenge.function_signature }));
+        setActiveLanguage('javascript');
+      } else if (challenge.category === 'HTML') {
+        setActiveLanguage('html');
+      } else if (challenge.category === 'CSS') {
+        setActiveLanguage('css');
+        if (challenge.example_input) {
+          setCode(prev => ({ ...prev, html: challenge.example_input }));
+        }
+      }
+    }
+  }, [challenge]);
 
   const fetchChallenge = async (challengeId: string) => {
     try {
@@ -70,41 +91,35 @@ export default function Challenge() {
   };
 
   const runCode = async () => {
-    if (!challenge || !code[activeLanguage].trim()) {
-      toast({
-        title: "Error",
-        description: "Please enter some code first",
-        variant: "destructive"
-      });
-      return;
-    }
+    if (!challenge) return;
 
     setIsRunning(true);
     try {
-      // Run against sample cases only
-      const results: TestResult[] = [];
-      
-      for (const testCase of challenge.sample_cases) {
-        try {
-          let result;
-          if (activeLanguage === 'javascript') {
-            const funcCode = `(${code[activeLanguage]})`;
-            const func = eval(funcCode);
-            result = func(testCase.input.nums || testCase.input.s || testCase.input.head || testCase.input.root, testCase.input.target);
+      if (challenge.category === 'JavaScript' && challenge.expected_elements?.test_cases) {
+        // Run JavaScript function tests
+        const results: TestResult[] = [];
+        
+        for (const testCase of challenge.expected_elements.test_cases) {
+          try {
+            const funcCode = code.javascript.includes('function') ? code.javascript : challenge.function_signature + '\n' + code.javascript;
+            const func = eval(`(${funcCode}); ${challenge.expected_elements.function_name}`);
+            const result = func(testCase.input);
+            const passed = JSON.stringify(result) === JSON.stringify(testCase.output);
+            results.push({ passed, expected: testCase.output, actual: result });
+          } catch (err: any) {
+            results.push({ passed: false, error: err.message, expected: testCase.output, actual: null });
           }
-          
-          const passed = JSON.stringify(result) === JSON.stringify(testCase.output);
-          results.push({ passed, expected: testCase.output, actual: result });
-        } catch (err: any) {
-          results.push({ passed: false, error: err.message, expected: testCase.output, actual: null });
         }
+        
+        setTestResults(results);
+      } else {
+        // For HTML/CSS, just show a success message
+        setTestResults([{ passed: true, expected: 'Code preview', actual: 'Code ready for preview' }]);
       }
       
-      setTestResults(results);
       toast({
-        title: results.every(r => r.passed) ? "Success!" : "Some tests failed",
-        description: `${results.filter(r => r.passed).length}/${results.length} test cases passed`,
-        variant: results.every(r => r.passed) ? "default" : "destructive"
+        title: "Code executed",
+        description: challenge.category === 'JavaScript' ? "Function tests completed" : "Preview updated",
       });
     } catch (error) {
       console.error('Error running code:', error);
@@ -119,7 +134,13 @@ export default function Challenge() {
   };
 
   const submitCode = async () => {
-    if (!challenge || !code[activeLanguage].trim()) {
+    if (!challenge) return;
+
+    const currentCode = challenge.category === 'HTML' ? code.html : 
+                       challenge.category === 'CSS' ? code.css : 
+                       code.javascript;
+
+    if (!currentCode.trim()) {
       toast({
         title: "Error",
         description: "Please enter some code first",
@@ -144,8 +165,8 @@ export default function Challenge() {
       const { data, error } = await supabase.functions.invoke('challenge-submit', {
         body: {
           challengeId: challenge.id,
-          code: code[activeLanguage],
-          language: activeLanguage
+          code: currentCode,
+          language: challenge.category.toLowerCase()
         }
       });
 
@@ -275,15 +296,19 @@ export default function Challenge() {
               </div>
               
               <div>
-                <h4 className="font-semibold mb-2">Sample Test Cases:</h4>
-                <div className="space-y-2">
-                  {challenge.sample_cases.map((testCase, index) => (
-                    <div key={index} className="bg-muted/20 p-3 rounded-md text-sm font-mono">
-                      <div><strong>Input:</strong> {JSON.stringify(testCase.input)}</div>
-                      <div><strong>Output:</strong> {JSON.stringify(testCase.output)}</div>
+                <h4 className="font-semibold mb-2">Example:</h4>
+                {challenge.example_input && (
+                  <div className="space-y-2">
+                    <div className="bg-muted/20 p-3 rounded-md text-sm font-mono">
+                      <div><strong>Input:</strong></div>
+                      <pre className="whitespace-pre-wrap">{challenge.example_input}</pre>
                     </div>
-                  ))}
-                </div>
+                    <div className="bg-muted/20 p-3 rounded-md text-sm font-mono">
+                      <div><strong>Expected Output:</strong></div>
+                      <pre className="whitespace-pre-wrap">{challenge.example_output}</pre>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {testResults.length > 0 && (
@@ -348,48 +373,70 @@ export default function Challenge() {
               </div>
             </CardHeader>
             <CardContent>
-              <Tabs value={activeLanguage} onValueChange={(value) => setActiveLanguage(value as "python" | "javascript")}>
-                <TabsList className="grid w-full grid-cols-2">
+              <Tabs value={activeLanguage} onValueChange={(value) => setActiveLanguage(value as "html" | "css" | "javascript")}>
+                <TabsList className="grid w-full grid-cols-3">
+                  <TabsTrigger value="html">HTML</TabsTrigger>
+                  <TabsTrigger value="css">CSS</TabsTrigger>
                   <TabsTrigger value="javascript">JavaScript</TabsTrigger>
-                  <TabsTrigger value="python">Python</TabsTrigger>
                 </TabsList>
+                <TabsContent value="html" className="mt-4">
+                  <Textarea
+                    placeholder="<!-- Write your HTML here -->"
+                    value={code.html}
+                    onChange={(e) => setCode(prev => ({ ...prev, html: e.target.value }))}
+                    className="font-mono min-h-[400px] text-sm"
+                  />
+                </TabsContent>
+                <TabsContent value="css" className="mt-4">
+                  <Textarea
+                    placeholder="/* Write your CSS here */"
+                    value={code.css}
+                    onChange={(e) => setCode(prev => ({ ...prev, css: e.target.value }))}
+                    className="font-mono min-h-[400px] text-sm"
+                  />
+                </TabsContent>
                 <TabsContent value="javascript" className="mt-4">
                   <Textarea
-                    placeholder="// Write your JavaScript solution here..."
+                    placeholder="// Write your JavaScript here..."
                     value={code.javascript}
                     onChange={(e) => setCode(prev => ({ ...prev, javascript: e.target.value }))}
                     className="font-mono min-h-[400px] text-sm"
                   />
                 </TabsContent>
-                <TabsContent value="python" className="mt-4">
-                  <Textarea
-                    placeholder="# Write your Python solution here..."
-                    value={code.python}
-                    onChange={(e) => setCode(prev => ({ ...prev, python: e.target.value }))}
-                    className="font-mono min-h-[400px] text-sm"
-                  />
-                </TabsContent>
               </Tabs>
+
+              {/* Live Preview for HTML/CSS */}
+              {(challenge.category === 'HTML' || challenge.category === 'CSS') && (
+                <div className="mt-6">
+                  <h4 className="font-semibold mb-2">Live Preview:</h4>
+                  <div className="border rounded-md p-4 bg-white min-h-[200px]">
+                    <iframe
+                      srcDoc={`
+                        <!DOCTYPE html>
+                        <html>
+                          <head>
+                            <style>${code.css}</style>
+                          </head>
+                          <body>
+                            ${code.html}
+                          </body>
+                        </html>
+                      `}
+                      className="w-full h-48 border-0"
+                      title="Preview"
+                    />
+                  </div>
+                </div>
+              )}
 
               {showSolution && solution && (
                 <div className="mt-6">
                   <h4 className="font-semibold mb-2">Official Solution:</h4>
-                  <Tabs defaultValue="javascript">
-                    <TabsList className="grid w-full grid-cols-2">
-                      <TabsTrigger value="javascript">JavaScript</TabsTrigger>
-                      <TabsTrigger value="python">Python</TabsTrigger>
-                    </TabsList>
-                    <TabsContent value="javascript" className="mt-4">
-                      <div className="bg-muted/20 p-4 rounded-md">
-                        <pre className="text-sm font-mono whitespace-pre-wrap">{solution.javascript}</pre>
-                      </div>
-                    </TabsContent>
-                    <TabsContent value="python" className="mt-4">
-                      <div className="bg-muted/20 p-4 rounded-md">
-                        <pre className="text-sm font-mono whitespace-pre-wrap">{solution.python}</pre>
-                      </div>
-                    </TabsContent>
-                  </Tabs>
+                  <div className="bg-muted/20 p-4 rounded-md">
+                    <pre className="text-sm font-mono whitespace-pre-wrap">
+                      {solution[challenge.category.toLowerCase() as keyof typeof solution]}
+                    </pre>
+                  </div>
                 </div>
               )}
             </CardContent>

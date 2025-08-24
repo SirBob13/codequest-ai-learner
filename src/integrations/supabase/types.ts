@@ -21,11 +21,13 @@ export type Database = {
           date_assigned: string
           description: string
           difficulty: string
+          example_input: string | null
+          example_output: string | null
+          expected_elements: Json | null
+          function_signature: string | null
           id: string
+          language: string[] | null
           problem_statement: string
-          sample_cases: Json
-          solution_code: Json
-          test_cases: Json
           time_estimate: string
           title: string
           xp_reward: number
@@ -36,11 +38,13 @@ export type Database = {
           date_assigned?: string
           description: string
           difficulty: string
+          example_input?: string | null
+          example_output?: string | null
+          expected_elements?: Json | null
+          function_signature?: string | null
           id?: string
+          language?: string[] | null
           problem_statement: string
-          sample_cases: Json
-          solution_code: Json
-          test_cases: Json
           time_estimate: string
           title: string
           xp_reward?: number
@@ -51,11 +55,13 @@ export type Database = {
           date_assigned?: string
           description?: string
           difficulty?: string
+          example_input?: string | null
+          example_output?: string | null
+          expected_elements?: Json | null
+          function_signature?: string | null
           id?: string
+          language?: string[] | null
           problem_statement?: string
-          sample_cases?: Json
-          solution_code?: Json
-          test_cases?: Json
           time_estimate?: string
           title?: string
           xp_reward?: number
@@ -182,7 +188,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      rotate_daily_challenges: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never

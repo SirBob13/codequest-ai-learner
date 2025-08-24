@@ -28,7 +28,7 @@ Deno.serve(async (req) => {
 
     const { data: challenge, error } = await supabase
       .from('challenges')
-      .select('solution_code, title')
+      .select('example_output, function_signature, language, category, title')
       .eq('id', challengeId)
       .single()
 
@@ -40,8 +40,13 @@ Deno.serve(async (req) => {
       })
     }
 
+    // Return the solution based on challenge type
+    const solution = {
+      [challenge.category.toLowerCase()]: challenge.example_output
+    }
+
     return new Response(JSON.stringify({ 
-      solution: challenge.solution_code,
+      solution,
       title: challenge.title 
     }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' }
