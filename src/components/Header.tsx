@@ -1,12 +1,17 @@
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import bobQuestLogo from "@/assets/bobquest-logo.png";
-import { Zap, Trophy, Flame } from "lucide-react";
+import { Zap, Trophy, Flame, LogOut } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
+import { useToast } from "@/hooks/use-toast";
 
 export const Header = () => {
-  // Mock user data
-  const user = {
-    name: "CodeWarrior",
+  const { user, signOut } = useAuth();
+  const { toast } = useToast();
+
+  // Mock user data for now
+  const userData = {
+    name: user?.user_metadata?.display_name || user?.email?.split('@')[0] || "CodeWarrior",
     level: 12,
     xp: 2850,
     xpToNext: 3000,
@@ -14,7 +19,23 @@ export const Header = () => {
     rank: 156
   };
 
-  const xpProgress = (user.xp / user.xpToNext) * 100;
+  const xpProgress = (userData.xp / userData.xpToNext) * 100;
+
+  const handleSignOut = async () => {
+    try {
+      await signOut();
+      toast({
+        title: "Signed out successfully",
+        description: "Come back soon to continue your coding journey!",
+      });
+    } catch (error) {
+      toast({
+        title: "Error signing out",
+        description: "Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
 
   return (
     <header className="border-b border-border bg-card/50 backdrop-blur-sm">
@@ -31,8 +52,8 @@ export const Header = () => {
             {/* XP Progress */}
             <div className="flex items-center gap-3">
               <div className="text-right">
-                <div className="text-sm text-muted-foreground">Level {user.level}</div>
-                <div className="text-xs text-muted-foreground">{user.xp}/{user.xpToNext} XP</div>
+                <div className="text-sm text-muted-foreground">Level {userData.level}</div>
+                <div className="text-xs text-muted-foreground">{userData.xp}/{userData.xpToNext} XP</div>
               </div>
               <div className="w-24 h-2 bg-muted rounded-full overflow-hidden">
                 <div 
@@ -45,20 +66,25 @@ export const Header = () => {
             {/* Streak */}
             <Badge variant="secondary" className="flex items-center gap-1 glow-blue">
               <Flame className="h-4 w-4 text-warning-orange" />
-              {user.streak} day streak
+              {userData.streak} day streak
             </Badge>
 
             {/* Rank */}
             <Badge variant="outline" className="flex items-center gap-1">
               <Trophy className="h-4 w-4 text-cyber-purple" />
-              #{user.rank}
+              #{userData.rank}
             </Badge>
 
             {/* Profile */}
-            <Button variant="gaming" size="sm">
-              <Zap className="h-4 w-4" />
-              {user.name}
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button variant="gaming" size="sm">
+                <Zap className="h-4 w-4" />
+                {userData.name}
+              </Button>
+              <Button variant="outline" size="sm" onClick={handleSignOut}>
+                <LogOut className="h-4 w-4" />
+              </Button>
+            </div>
           </div>
         </div>
       </div>
