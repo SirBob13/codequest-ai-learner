@@ -188,6 +188,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      increment_profile_xp: {
+        Args: { user_profile_id: string; xp_amount: number }
+        Returns: undefined
+      }
       rotate_daily_challenges: {
         Args: Record<PropertyKey, never>
         Returns: undefined
