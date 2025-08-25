@@ -11,8 +11,7 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const url = new URL(req.url)
-    const challengeId = url.pathname.split('/').pop()
+    const { challengeId } = await req.json()
 
     if (!challengeId) {
       return new Response(JSON.stringify({ error: 'Challenge ID is required' }), {

@@ -71,12 +71,17 @@ export default function Challenge() {
 
   const fetchChallenge = async (challengeId: string) => {
     try {
+      console.log('Fetching challenge:', challengeId);
       const { data, error } = await supabase.functions.invoke('challenge-start', {
         body: { challengeId }
       });
 
-      if (error) throw error;
+      if (error) {
+        console.error('Supabase function error:', error);
+        throw error;
+      }
       
+      console.log('Challenge data received:', data);
       setChallenge(data.challenge);
     } catch (error) {
       console.error('Error fetching challenge:', error);
