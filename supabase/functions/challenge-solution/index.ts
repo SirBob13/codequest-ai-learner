@@ -11,7 +11,8 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { challengeId } = await req.json()
+    const url = new URL(req.url);
+    const challengeId = url.pathname.split('/').pop();
 
     if (!challengeId) {
       return new Response(JSON.stringify({ error: 'Challenge ID is required' }), {
@@ -24,6 +25,42 @@ Deno.serve(async (req) => {
       Deno.env.get('SUPABASE_URL') ?? '',
       Deno.env.get('SUPABASE_ANON_KEY') ?? ''
     )
+
+    // Get user from auth header
+    const authHeader = req.headers.get('authorization');
+    if (!authHeader) {
+      return new Response(
+        JSON.stringify({ error: 'Authentication required' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const { data: { user }, error: userError } = await supabase.auth.getUser(
+      authHeader.replace('Bearer ', '')
+    );
+
+    if (userError || !user) {
+      return new Response(
+        JSON.stringify({ error: 'Invalid token' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Check if user has completed this challenge
+    const { data: attempt, error: attemptError } = await supabase
+      .from('user_challenge_attempts')
+      .select('status')
+      .eq('user_id', user.id)
+      .eq('challenge_id', challengeId)
+      .eq('status', 'completed')
+      .single();
+
+    if (attemptError || !attempt) {
+      return new Response(
+        JSON.stringify({ error: 'Challenge not completed yet' }),
+        { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
 
     const { data: challenge, error } = await supabase
       .from('challenges')
@@ -41,13 +78,11 @@ Deno.serve(async (req) => {
 
     // Return the solution based on challenge type
     const solution = {
-      [challenge.category.toLowerCase()]: challenge.example_output
+      languages: challenge.language || ['javascript'],
+      code: challenge.function_signature || challenge.example_output || '// Solution code will be available here'
     }
 
-    return new Response(JSON.stringify({ 
-      solution,
-      title: challenge.title 
-    }), {
+    return new Response(JSON.stringify(solution), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' }
     })
   } catch (error) {

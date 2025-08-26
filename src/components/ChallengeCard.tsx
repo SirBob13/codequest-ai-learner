@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Play, Clock, Star, CheckCircle, Lock } from "lucide-react";
+import { useChallengeStatus } from "@/hooks/useChallengeStatus";
 
 interface Challenge {
   id: string;
@@ -23,6 +24,8 @@ interface ChallengeCardProps {
 }
 
 export const ChallengeCard = ({ challenge, onStart }: ChallengeCardProps) => {
+  const { completed, canAttempt, loading } = useChallengeStatus(challenge.id);
+  
   const getDifficultyColor = (difficulty: string) => {
     switch (difficulty) {
       case "Easy": return "text-neon-green border-neon-green/30 bg-neon-green/10";
@@ -56,11 +59,11 @@ export const ChallengeCard = ({ challenge, onStart }: ChallengeCardProps) => {
   }
 
   return (
-    <Card className={`hover:glow-green transition-all duration-300 ${challenge.completed ? 'border-neon-green/50' : ''}`}>
+    <Card className={`hover:glow-green transition-all duration-300 ${completed ? 'border-neon-green/50' : ''}`}>
       <CardHeader>
         <div className="flex items-center justify-between">
           <CardTitle className="text-lg flex items-center gap-2">
-            {challenge.completed && <CheckCircle className="h-5 w-5 text-neon-green" />}
+            {completed && <CheckCircle className="h-5 w-5 text-neon-green" />}
             {challenge.title}
           </CardTitle>
           <div className="flex items-center gap-2">
@@ -102,11 +105,11 @@ export const ChallengeCard = ({ challenge, onStart }: ChallengeCardProps) => {
         <Button 
           onClick={() => onStart(challenge.id)}
           className="w-full"
-          variant={challenge.completed ? "secondary" : "quest"}
-          disabled={challenge.locked}
+          variant={completed ? "secondary" : "quest"}
+          disabled={challenge.locked || loading}
         >
           <Play className="h-4 w-4" />
-          {challenge.completed ? "Review Solution" : challenge.progress ? "Continue" : "Start Challenge"}
+          {loading ? "Loading..." : completed ? "Review Solution" : challenge.progress ? "Continue" : "Start Challenge"}
         </Button>
       </CardContent>
     </Card>

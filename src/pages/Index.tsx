@@ -61,6 +61,23 @@ const Index = () => {
     navigate(`/challenge/${challengeId}`);
   };
 
+  // Check if challenge is completed
+  const getChallengeStatus = async (challengeId: string) => {
+    if (!user) return { completed: false, canAttempt: true };
+    
+    const { data } = await supabase
+      .from('user_challenge_attempts')
+      .select('status')
+      .eq('user_id', user.id)
+      .eq('challenge_id', challengeId)
+      .single();
+    
+    return {
+      completed: data?.status === 'completed',
+      canAttempt: !data || data.status !== 'completed'
+    };
+  };
+
   if (!user) {
     return <LandingHero onEnterDashboard={() => navigate('/auth')} />;
   }

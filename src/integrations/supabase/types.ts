@@ -102,33 +102,42 @@ export type Database = {
       }
       profiles: {
         Row: {
+          best_streak: number
           challenges_completed: number
           created_at: string
           current_streak: number
           display_name: string | null
           id: string
+          last_challenge_date: string | null
+          level: number
           longest_streak: number
           total_xp: number
           updated_at: string
           user_id: string
         }
         Insert: {
+          best_streak?: number
           challenges_completed?: number
           created_at?: string
           current_streak?: number
           display_name?: string | null
           id?: string
+          last_challenge_date?: string | null
+          level?: number
           longest_streak?: number
           total_xp?: number
           updated_at?: string
           user_id: string
         }
         Update: {
+          best_streak?: number
           challenges_completed?: number
           created_at?: string
           current_streak?: number
           display_name?: string | null
           id?: string
+          last_challenge_date?: string | null
+          level?: number
           longest_streak?: number
           total_xp?: number
           updated_at?: string
@@ -188,12 +197,20 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      calculate_level: {
+        Args: { total_xp: number }
+        Returns: number
+      }
       increment_profile_xp: {
         Args: { user_profile_id: string; xp_amount: number }
         Returns: undefined
       }
       rotate_daily_challenges: {
         Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      update_user_progress: {
+        Args: { user_profile_id: string; xp_amount: number }
         Returns: undefined
       }
     }

@@ -2,19 +2,61 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Trophy, Target, Clock, Star, Code, Zap } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
+import { supabase } from "@/integrations/supabase/client";
+import { useEffect, useState } from "react";
+
+interface DashboardStatsData {
+  todaysProgress: {
+    completed: number;
+    total: number;
+    percentage: number;
+  };
+  level: {
+    current: number;
+    xpProgress: number;
+    xpNeeded: number;
+    xpProgressPercentage: number;
+    totalXP: number;
+  };
+  streak: {
+    current: number;
+    best: number;
+  };
+  totalChallengesCompleted: number;
+}
 
 export const DashboardStats = () => {
-  const stats = {
-    todaysChallenges: 3,
-    totalChallenges: 47,
-    completedToday: 2,
-    timeSpent: "2h 15m",
-    perfectSolutions: 23,
-    currentStreak: 7,
-    bestStreak: 15,
-    weeklyGoal: 5,
-    weeklyProgress: 4
-  };
+  const { session } = useAuth();
+  const [stats, setStats] = useState<DashboardStatsData | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchStats = async () => {
+      if (!session?.access_token) return;
+      
+      try {
+        const { data, error } = await supabase.functions.invoke('dashboard-stats', {
+          headers: {
+            Authorization: `Bearer ${session.access_token}`,
+          },
+        });
+
+        if (error) throw error;
+        setStats(data);
+      } catch (error) {
+        console.error('Error fetching dashboard stats:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchStats();
+  }, [session]);
+
+  if (loading || !stats) {
+    return <div>Loading dashboard stats...</div>;
+  }
 
   const achievements = [
     { id: 1, name: "Speed Runner", icon: Zap, unlocked: true, description: "Complete 5 challenges in under 30 minutes" },
@@ -33,32 +75,32 @@ export const DashboardStats = () => {
             <Target className="h-4 w-4 text-neon-green" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-neon-green">{stats.completedToday}/{stats.todaysChallenges}</div>
-            <Progress value={(stats.completedToday / stats.todaysChallenges) * 100} className="mt-2" />
+            <div className="text-2xl font-bold text-neon-green">{stats.todaysProgress.completed}/{stats.todaysProgress.total}</div>
+            <Progress value={stats.todaysProgress.percentage} className="mt-2" />
             <p className="text-xs text-muted-foreground mt-2">Challenges completed</p>
           </CardContent>
         </Card>
 
         <Card className="glow-blue">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Time Invested</CardTitle>
-            <Clock className="h-4 w-4 text-electric-blue" />
+            <CardTitle className="text-sm font-medium">Current Level</CardTitle>
+            <Star className="h-4 w-4 text-electric-blue" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-electric-blue">{stats.timeSpent}</div>
-            <p className="text-xs text-muted-foreground mt-2">Today's coding time</p>
+            <div className="text-2xl font-bold text-electric-blue">Level {stats.level.current}</div>
+            <Progress value={stats.level.xpProgressPercentage} className="mt-2" />
+            <p className="text-xs text-muted-foreground mt-2">{stats.level.xpProgress}/{stats.level.xpNeeded} XP to next level</p>
           </CardContent>
         </Card>
 
         <Card className="glow-purple">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Weekly Goal</CardTitle>
-            <Star className="h-4 w-4 text-cyber-purple" />
+            <CardTitle className="text-sm font-medium">Current Streak</CardTitle>
+            <Trophy className="h-4 w-4 text-cyber-purple" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-cyber-purple">{stats.weeklyProgress}/{stats.weeklyGoal}</div>
-            <Progress value={(stats.weeklyProgress / stats.weeklyGoal) * 100} className="mt-2" />
-            <p className="text-xs text-muted-foreground mt-2">Days this week</p>
+            <div className="text-2xl font-bold text-cyber-purple">{stats.streak.current} days</div>
+            <p className="text-xs text-muted-foreground mt-2">Best: {stats.streak.best} days</p>
           </CardContent>
         </Card>
       </div>

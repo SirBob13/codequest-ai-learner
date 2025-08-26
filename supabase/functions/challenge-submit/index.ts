@@ -144,7 +144,7 @@ Deno.serve(async (req) => {
 
     // Update user profile if challenge completed
     if (allPassed) {
-      const { error: profileError } = await supabase.rpc('increment_profile_xp', {
+      const { error: profileError } = await supabase.rpc('update_user_progress', {
         user_profile_id: user.id,
         xp_amount: challenge.xp_reward
       })
