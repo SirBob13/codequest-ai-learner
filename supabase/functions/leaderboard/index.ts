@@ -33,7 +33,7 @@ serve(async (req) => {
       .from('profiles')
       .select('user_id, display_name, total_xp, level, current_streak, challenges_completed')
       .order('total_xp', { ascending: false })
-      .limit(100);
+      .limit(10);
 
     if (topError) {
       console.error('Leaderboard error:', topError);
@@ -55,15 +55,15 @@ serve(async (req) => {
       isCurrentUser: user.user_id === currentUserId
     })) || [];
 
-    // If current user is not in top 100, find their position
+    // If current user is not in top 10, find their position
     let currentUserEntry = null;
     if (currentUserId && !leaderboard.some(entry => entry.isCurrentUser)) {
-      // Get user's total XP
+      // Get user's profile
       const { data: userProfile } = await supabase
         .from('profiles')
         .select('user_id, display_name, total_xp, level, current_streak, challenges_completed')
         .eq('user_id', currentUserId)
-        .single();
+        .maybeSingle();
 
       if (userProfile) {
         // Count how many users have more XP

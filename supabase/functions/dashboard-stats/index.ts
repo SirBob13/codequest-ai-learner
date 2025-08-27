@@ -38,19 +38,45 @@ serve(async (req) => {
       );
     }
 
-    // Get user profile
-    const { data: profile, error: profileError } = await supabase
+    // Get or create user profile
+    let { data: profile, error: profileError } = await supabase
       .from('profiles')
       .select('*')
       .eq('user_id', user.id)
-      .single();
+      .maybeSingle();
 
     if (profileError) {
       console.error('Profile error:', profileError);
       return new Response(
-        JSON.stringify({ error: 'Profile not found' }),
-        { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        JSON.stringify({ error: 'Failed to fetch profile' }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
+    }
+
+    // Create profile if it doesn't exist
+    if (!profile) {
+      const { data: newProfile, error: createError } = await supabase
+        .from('profiles')
+        .insert({
+          user_id: user.id,
+          display_name: user.email?.split('@')[0] || 'User',
+          total_xp: 0,
+          level: 0,
+          current_streak: 0,
+          best_streak: 0,
+          challenges_completed: 0
+        })
+        .select()
+        .single();
+
+      if (createError) {
+        console.error('Profile creation error:', createError);
+        return new Response(
+          JSON.stringify({ error: 'Failed to create profile' }),
+          { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+      profile = newProfile;
     }
 
     // Get today's daily challenges
