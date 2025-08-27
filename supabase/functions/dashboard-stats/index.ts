@@ -15,7 +15,7 @@ serve(async (req) => {
   try {
     const supabase = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_ANON_KEY') ?? ''
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     );
 
     // Get user from auth header
@@ -57,7 +57,7 @@ serve(async (req) => {
     if (!profile) {
       const { data: newProfile, error: createError } = await supabase
         .from('profiles')
-        .insert({
+        .upsert({
           user_id: user.id,
           display_name: user.email?.split('@')[0] || 'User',
           total_xp: 0,
@@ -65,6 +65,8 @@ serve(async (req) => {
           current_streak: 0,
           best_streak: 0,
           challenges_completed: 0
+        }, {
+          onConflict: 'user_id'
         })
         .select()
         .single();
