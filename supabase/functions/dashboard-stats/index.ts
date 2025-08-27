@@ -27,7 +27,13 @@ serve(async (req) => {
       );
     }
 
-    const { data: { user }, error: userError } = await supabase.auth.getUser(
+    // Create a client with the user token for auth context
+    const userSupabase = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_ANON_KEY') ?? ''
+    );
+
+    const { data: { user }, error: userError } = await userSupabase.auth.getUser(
       authHeader.replace('Bearer ', '')
     );
 
@@ -38,7 +44,7 @@ serve(async (req) => {
       );
     }
 
-    // Get or create user profile
+    // Get or create user profile using service role
     let { data: profile, error: profileError } = await supabase
       .from('profiles')
       .select('*')
@@ -57,7 +63,7 @@ serve(async (req) => {
     if (!profile) {
       const { data: newProfile, error: createError } = await supabase
         .from('profiles')
-        .upsert({
+        .insert({
           user_id: user.id,
           display_name: user.email?.split('@')[0] || 'User',
           total_xp: 0,
@@ -65,8 +71,6 @@ serve(async (req) => {
           current_streak: 0,
           best_streak: 0,
           challenges_completed: 0
-        }, {
-          onConflict: 'user_id'
         })
         .select()
         .single();

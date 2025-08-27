@@ -22,13 +22,19 @@ serve(async (req) => {
     let currentUserId = null;
     const authHeader = req.headers.get('authorization');
     if (authHeader) {
-      const { data: { user } } = await supabase.auth.getUser(
+      // Create a client with anon key for auth verification
+      const userSupabase = createClient(
+        Deno.env.get('SUPABASE_URL') ?? '',
+        Deno.env.get('SUPABASE_ANON_KEY') ?? ''
+      );
+      
+      const { data: { user } } = await userSupabase.auth.getUser(
         authHeader.replace('Bearer ', '')
       );
       currentUserId = user?.id;
     }
 
-    // Get top users by XP with rank
+    // Get top users by XP with rank using service role
     const { data: topUsers, error: topError } = await supabase
       .from('profiles')
       .select('user_id, display_name, total_xp, level, current_streak, challenges_completed')
