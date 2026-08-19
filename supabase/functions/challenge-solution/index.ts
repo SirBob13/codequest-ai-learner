@@ -5,91 +5,83 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  })
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders })
   }
 
   try {
-    const url = new URL(req.url);
-    const challengeId = url.pathname.split('/').pop();
+    const url = new URL(req.url)
+    const challengeId = url.pathname.split('/').pop()
 
     if (!challengeId) {
-      return new Response(JSON.stringify({ error: 'Challenge ID is required' }), {
-        status: 400,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-      })
+      return json({ error: 'Challenge ID is required' }, 400)
     }
 
-    const supabase = createClient(
+    const serviceClient = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+    )
+
+    const authHeader = req.headers.get('authorization')
+    if (!authHeader) {
+      return json({ error: 'Authentication required' }, 401)
+    }
+
+    const userClient = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
       Deno.env.get('SUPABASE_ANON_KEY') ?? ''
     )
-
-    // Get user from auth header
-    const authHeader = req.headers.get('authorization');
-    if (!authHeader) {
-      return new Response(
-        JSON.stringify({ error: 'Authentication required' }),
-        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-
-    const { data: { user }, error: userError } = await supabase.auth.getUser(
+    const { data: { user }, error: userError } = await userClient.auth.getUser(
       authHeader.replace('Bearer ', '')
-    );
-
+    )
     if (userError || !user) {
-      return new Response(
-        JSON.stringify({ error: 'Invalid token' }),
-        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+      return json({ error: 'Invalid token' }, 401)
     }
 
-    // Check if user has completed this challenge
-    const { data: attempt, error: attemptError } = await supabase
+    const { data: cycle, error: cycleError } = await serviceClient.rpc('ensure_daily_cycle').single()
+    if (cycleError || !cycle) {
+      return json({ error: 'Daily cycle unavailable' }, 500)
+    }
+
+    // Only reveal the solution once the user has completed this cycle's task.
+    const { data: attempt } = await serviceClient
       .from('user_challenge_attempts')
       .select('status')
       .eq('user_id', user.id)
       .eq('challenge_id', challengeId)
+      .eq('cycle_id', cycle.id)
       .eq('status', 'completed')
-      .single();
+      .maybeSingle()
 
-    if (attemptError || !attempt) {
-      return new Response(
-        JSON.stringify({ error: 'Challenge not completed yet' }),
-        { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+    if (!attempt) {
+      return json({ error: 'Challenge not completed yet' }, 403)
     }
 
-    const { data: challenge, error } = await supabase
+    const { data: challenge, error } = await serviceClient
       .from('challenges')
       .select('example_output, function_signature, language, category, title')
       .eq('id', challengeId)
       .single()
 
     if (error || !challenge) {
-      console.error('Error fetching solution:', error)
-      return new Response(JSON.stringify({ error: 'Challenge not found' }), {
-        status: 404,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-      })
+      return json({ error: 'Challenge not found' }, 404)
     }
 
-    // Return the solution based on challenge type
     const solution = {
       languages: challenge.language || ['javascript'],
-      code: challenge.function_signature || challenge.example_output || '// Solution code will be available here'
+      code: challenge.function_signature || challenge.example_output || '// Solution code will be available here',
     }
 
-    return new Response(JSON.stringify(solution), {
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-    })
+    return json(solution)
   } catch (error) {
     console.error('Unexpected error:', error)
-    return new Response(JSON.stringify({ error: 'Internal server error' }), {
-      status: 500,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-    })
+    return json({ error: 'Internal server error' }, 500)
   }
 })
