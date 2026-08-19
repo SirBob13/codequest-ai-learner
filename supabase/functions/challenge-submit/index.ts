@@ -92,13 +92,17 @@ Deno.serve(async (req) => {
     // Fetch challenge details for validation + XP.
     const { data: challenge, error: challengeError } = await serviceClient
       .from('challenges')
-      .select('expected_elements, xp_reward, language, title')
+      .select('expected_elements, xp_reward, difficulty, language, title')
       .eq('id', challengeId)
       .single()
 
     if (challengeError || !challenge) {
       return json({ error: 'Challenge not found' }, 404)
     }
+
+    // XP is derived from the server-side challenge record; clients cannot grant themselves XP.
+    const difficultyXP: Record<string, number> = { Easy: 50, Medium: 100, Hard: 200, Expert: 300 }
+    const serverXP = difficultyXP[challenge.difficulty] ?? challenge.xp_reward
 
     // Resolve the current active cycle.
     const { data: cycle, error: cycleError } = await serviceClient.rpc('ensure_daily_cycle').single()
@@ -116,7 +120,7 @@ Deno.serve(async (req) => {
       p_challenge_id: challengeId,
       p_code: { [language]: code },
       p_passed: allPassed,
-      p_xp_reward: challenge.xp_reward,
+      p_xp_reward: serverXP,
       p_cycle_id: cycle.id,
     })
 
@@ -142,7 +146,7 @@ Deno.serve(async (req) => {
       success: allPassed,
       completed: outcome?.completed === true,
       results: testResults,
-      xpEarned: allPassed ? challenge.xp_reward : 0,
+      xpEarned: allPassed ? serverXP : 0,
     })
   } catch (error) {
     console.error('Unexpected error:', error)

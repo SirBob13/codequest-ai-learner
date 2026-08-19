@@ -1,7 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
-import { Trophy, Target, Clock, Star, Code, Zap } from "lucide-react";
+import { Trophy, Target, Star, Code, Zap, Flame } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { useEffect, useState } from "react";
@@ -24,6 +24,7 @@ interface DashboardStatsData {
     best: number;
   };
   totalChallengesCompleted: number;
+  achievements: Array<{ id: string; name: string; description: string; icon: string; unlockedAt: string }>;
 }
 
 export const DashboardStats = () => {
@@ -52,18 +53,18 @@ export const DashboardStats = () => {
     };
 
     fetchStats();
+    const refresh = () => fetchStats();
+    window.addEventListener('focus', refresh);
+    const timer = window.setInterval(refresh, 15000);
+    return () => { window.removeEventListener('focus', refresh); window.clearInterval(timer); };
   }, [session]);
 
   if (loading || !stats) {
     return <div>Loading dashboard stats...</div>;
   }
 
-  const achievements = [
-    { id: 1, name: "Speed Runner", icon: Zap, unlocked: true, description: "Complete 5 challenges in under 30 minutes" },
-    { id: 2, name: "Perfect Week", icon: Star, unlocked: true, description: "Perfect solutions for 7 days straight" },
-    { id: 3, name: "Code Master", icon: Code, unlocked: false, description: "Reach level 20" },
-    { id: 4, name: "Streak Warrior", icon: Trophy, unlocked: false, description: "Maintain a 30-day streak" }
-  ];
+  const icons = { trophy: Trophy, target: Target, star: Star, code: Code, zap: Zap, flame: Flame };
+  const achievements = stats.achievements || [];
 
   return (
     <div className="space-y-6">
@@ -116,31 +117,21 @@ export const DashboardStats = () => {
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {achievements.map((achievement) => {
-              const Icon = achievement.icon;
+              const Icon = icons[achievement.icon as keyof typeof icons] || Trophy;
               return (
                 <div 
                   key={achievement.id}
-                  className={`flex items-center gap-3 p-3 rounded-lg border ${
-                    achievement.unlocked 
-                      ? 'bg-card border-neon-green/30' 
-                      : 'bg-muted/20 border-muted opacity-60'
-                  }`}
+                  className="flex items-center gap-3 p-3 rounded-lg border bg-card border-neon-green/30 animate-card-enter"
                 >
                   <div className={`p-2 rounded-full ${
-                    achievement.unlocked 
-                      ? 'bg-neon-green/20 text-neon-green' 
-                      : 'bg-muted text-muted-foreground'
+                    'bg-neon-green/20 text-neon-green'
                   }`}>
                     <Icon className="h-4 w-4" />
                   </div>
                   <div className="flex-1">
                     <div className="flex items-center gap-2">
                       <h4 className="font-medium">{achievement.name}</h4>
-                      {achievement.unlocked && (
-                        <Badge variant="secondary" className="text-xs">
-                          Unlocked
-                        </Badge>
-                      )}
+                      <Badge variant="secondary" className="text-xs">Unlocked</Badge>
                     </div>
                     <p className="text-xs text-muted-foreground">{achievement.description}</p>
                   </div>
