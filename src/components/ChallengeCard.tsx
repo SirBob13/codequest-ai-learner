@@ -1,9 +1,9 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
-import { Play, Clock, Star, CheckCircle, Lock } from "lucide-react";
-import { useChallengeStatus } from "@/hooks/useChallengeStatus";
+import { Play, Clock, Star, CheckCircle2, Lock, RotateCw, Check } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { TASK_STATUS_META, type TaskStatus } from "@/lib/taskStatus";
 
 interface Challenge {
   id: string;
@@ -13,71 +13,61 @@ interface Challenge {
   xpReward: number;
   timeEstimate: string;
   category: string;
-  completed: boolean;
-  locked: boolean;
-  progress?: number;
 }
 
 interface ChallengeCardProps {
   challenge: Challenge;
+  status: TaskStatus;
   onStart: (challengeId: string) => void;
+  /** 0-based entrance stagger index, for a subtle card entrance animation. */
+  index?: number;
 }
 
-export const ChallengeCard = ({ challenge, onStart }: ChallengeCardProps) => {
-  const { completed, canAttempt, loading } = useChallengeStatus(challenge.id);
-  
-  const getDifficultyColor = (difficulty: string) => {
-    switch (difficulty) {
-      case "Easy": return "text-neon-green border-neon-green/30 bg-neon-green/10";
-      case "Medium": return "text-warning-orange border-warning-orange/30 bg-warning-orange/10";
-      case "Hard": return "text-destructive border-destructive/30 bg-destructive/10";
-      default: return "text-muted-foreground";
-    }
-  };
+const difficultyColors: Record<string, string> = {
+  Easy: "text-neon-green border-neon-green/30 bg-neon-green/10",
+  Medium: "text-warning-orange border-warning-orange/30 bg-warning-orange/10",
+  Hard: "text-destructive border-destructive/30 bg-destructive/10",
+};
 
-  if (challenge.locked) {
-    return (
-      <Card className="opacity-60 border-muted">
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle className="text-lg flex items-center gap-2">
-              <Lock className="h-5 w-5 text-muted-foreground" />
-              {challenge.title}
-            </CardTitle>
-            <Badge variant="outline" className="text-muted-foreground">
-              Locked
-            </Badge>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-muted-foreground">
-            Complete previous challenges to unlock
-          </p>
-        </CardContent>
-      </Card>
-    );
-  }
+export const ChallengeCard = ({ challenge, status, onStart, index = 0 }: ChallengeCardProps) => {
+  const meta = TASK_STATUS_META[status];
+  const isCompleted = status === "completed";
+  const isExpired = status === "expired";
+  const isInProgress = status === "in_progress";
+  const disabled = isCompleted || isExpired;
 
   return (
-    <Card className={`hover:glow-green transition-all duration-300 ${completed ? 'border-neon-green/50' : ''}`}>
-      <CardHeader>
-        <div className="flex items-center justify-between">
+    <Card
+      className={cn(
+        "group animate-card-enter overflow-hidden transition-all duration-300 ease-out",
+        "hover:-translate-y-1 hover:shadow-lg hover:shadow-neon-green/10",
+        isCompleted && "border-neon-green/60 bg-gradient-to-br from-neon-green/[0.06] to-transparent",
+        isExpired && "border-dashed opacity-60",
+      )}
+      style={{ animationDelay: `${index * 70}ms` }}
+    >
+      <CardHeader className="pb-3">
+        <div className="flex items-start justify-between gap-2">
           <CardTitle className="text-lg flex items-center gap-2">
-            {completed && <CheckCircle className="h-5 w-5 text-neon-green" />}
-            {challenge.title}
+            {isCompleted && (
+              <span className="animate-pop">
+                <CheckCircle2 className="h-5 w-5 text-neon-green" />
+              </span>
+            )}
+            {isExpired && <Lock className="h-5 w-5 text-muted-foreground" />}
+            <span className={cn(isExpired && "line-through decoration-muted-foreground/50")}>
+              {challenge.title}
+            </span>
           </CardTitle>
-          <div className="flex items-center gap-2">
-            <Badge className={getDifficultyColor(challenge.difficulty)}>
-              {challenge.difficulty}
-            </Badge>
-          </div>
+          <Badge className={cn("shrink-0", difficultyColors[challenge.difficulty])}>
+            {challenge.difficulty}
+          </Badge>
         </div>
       </CardHeader>
+
       <CardContent className="space-y-4">
-        <p className="text-sm text-muted-foreground">
-          {challenge.description}
-        </p>
-        
+        <p className="text-sm text-muted-foreground line-clamp-2">{challenge.description}</p>
+
         <div className="flex items-center justify-between text-sm">
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-1">
@@ -92,24 +82,42 @@ export const ChallengeCard = ({ challenge, onStart }: ChallengeCardProps) => {
           <Badge variant="outline">{challenge.category}</Badge>
         </div>
 
-        {challenge.progress !== undefined && challenge.progress > 0 && (
-          <div className="space-y-2">
-            <div className="flex justify-between text-sm">
-              <span>Progress</span>
-              <span>{challenge.progress}%</span>
-            </div>
-            <Progress value={challenge.progress} />
-          </div>
-        )}
+        {/* State badge + action */}
+        <div className="flex items-center gap-2">
+          <span
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors",
+              isCompleted && "bg-neon-green/15 text-neon-green",
+              isInProgress && "bg-electric-blue/15 text-electric-blue",
+              status === "available" && "bg-muted/40 text-muted-foreground",
+              isExpired && "bg-muted/40 text-muted-foreground",
+            )}
+          >
+            {isCompleted && <Check className="h-3 w-3" />}
+            {isInProgress && <RotateCw className="h-3 w-3 animate-spin [animation-duration:3s]" />}
+            {meta.label}
+          </span>
+        </div>
 
-        <Button 
+        <Button
           onClick={() => onStart(challenge.id)}
-          className="w-full"
-          variant={completed ? "secondary" : "quest"}
-          disabled={challenge.locked || loading}
+          className="w-full active:scale-[0.97]"
+          variant={isCompleted ? "secondary" : isExpired ? "outline" : "quest"}
+          disabled={disabled}
         >
-          <Play className="h-4 w-4" />
-          {loading ? "Loading..." : completed ? "Review Solution" : challenge.progress ? "Continue" : "Start Challenge"}
+          {isCompleted ? (
+            <>
+              <Check className="h-4 w-4" /> Completed
+            </>
+          ) : isExpired ? (
+            <>
+              <Lock className="h-4 w-4" /> Expired
+            </>
+          ) : (
+            <>
+              <Play className="h-4 w-4" /> {meta.actionLabel}
+            </>
+          )}
         </Button>
       </CardContent>
     </Card>

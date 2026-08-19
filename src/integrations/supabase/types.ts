@@ -25,6 +25,7 @@ export type Database = {
           example_output: string | null
           expected_elements: Json | null
           function_signature: string | null
+          hints: Json | null
           id: string
           language: string[] | null
           problem_statement: string
@@ -42,6 +43,7 @@ export type Database = {
           example_output?: string | null
           expected_elements?: Json | null
           function_signature?: string | null
+          hints?: Json | null
           id?: string
           language?: string[] | null
           problem_statement: string
@@ -59,6 +61,7 @@ export type Database = {
           example_output?: string | null
           expected_elements?: Json | null
           function_signature?: string | null
+          hints?: Json | null
           id?: string
           language?: string[] | null
           problem_statement?: string
@@ -70,23 +73,32 @@ export type Database = {
       }
       daily_challenge_assignments: {
         Row: {
+          activated_at: string | null
           assigned_date: string
           challenge_id: string
           created_at: string
+          cycle_id: number | null
+          expires_at: string | null
           id: string
           position: number
         }
         Insert: {
+          activated_at?: string | null
           assigned_date?: string
           challenge_id: string
           created_at?: string
+          cycle_id?: number | null
+          expires_at?: string | null
           id?: string
           position: number
         }
         Update: {
+          activated_at?: string | null
           assigned_date?: string
           challenge_id?: string
           created_at?: string
+          cycle_id?: number | null
+          expires_at?: string | null
           id?: string
           position?: number
         }
@@ -99,6 +111,33 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      daily_cycles: {
+        Row: {
+          activated_at: string
+          created_at: string
+          cycle_number: number
+          expires_at: string
+          id: number
+          is_active: boolean
+        }
+        Insert: {
+          activated_at: string
+          created_at?: string
+          cycle_number: number
+          expires_at: string
+          id?: number
+          is_active?: boolean
+        }
+        Update: {
+          activated_at?: string
+          created_at?: string
+          cycle_number?: number
+          expires_at?: string
+          id?: number
+          is_active?: boolean
+        }
+        Relationships: []
       }
       profiles: {
         Row: {
@@ -152,6 +191,8 @@ export type Database = {
           code: Json | null
           completed_at: string | null
           created_at: string
+          cycle_id: number | null
+          hints_used: number
           id: string
           status: string
           updated_at: string
@@ -164,6 +205,8 @@ export type Database = {
           code?: Json | null
           completed_at?: string | null
           created_at?: string
+          cycle_id?: number | null
+          hints_used?: number
           id?: string
           status: string
           updated_at?: string
@@ -176,6 +219,8 @@ export type Database = {
           code?: Json | null
           completed_at?: string | null
           created_at?: string
+          cycle_id?: number | null
+          hints_used?: number
           id?: string
           status?: string
           updated_at?: string
@@ -201,6 +246,41 @@ export type Database = {
         Args: { total_xp: number }
         Returns: number
       }
+      consume_hint: {
+        Args: { p_user_id: string; p_challenge_id: string; p_cycle_id: number }
+        Returns: number
+      }
+      cycle_activated_at: {
+        Args: { cycle_num: number }
+        Returns: string
+      }
+      cycle_duration_seconds: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      cycle_epoch: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      cycle_expires_at: {
+        Args: { cycle_num: number }
+        Returns: string
+      }
+      cycle_number_for: {
+        Args: { ts: string }
+        Returns: number
+      }
+      ensure_daily_cycle: {
+        Args: Record<PropertyKey, never>
+        Returns: Array<{
+          activated_at: string
+          created_at: string
+          cycle_number: number
+          expires_at: string
+          id: number
+          is_active: boolean
+        }>
+      }
       increment_profile_xp: {
         Args: { user_profile_id: string; xp_amount: number }
         Returns: undefined
@@ -208,6 +288,17 @@ export type Database = {
       rotate_daily_challenges: {
         Args: Record<PropertyKey, never>
         Returns: undefined
+      }
+      submit_challenge: {
+        Args: {
+          p_user_id: string
+          p_challenge_id: string
+          p_code: Json
+          p_passed: boolean
+          p_xp_reward: number
+          p_cycle_id: number
+        }
+        Returns: Json
       }
       update_user_progress: {
         Args: { user_profile_id: string; xp_amount: number }

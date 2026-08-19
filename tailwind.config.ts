@@ -84,11 +84,45 @@ export default {
 					to: {
 						height: '0'
 					}
+				},
+				'card-enter': {
+					from: {
+						opacity: '0',
+						transform: 'translateY(12px) scale(0.98)'
+					},
+					to: {
+						opacity: '1',
+						transform: 'translateY(0) scale(1)'
+					}
+				},
+				'pop': {
+					'0%': {
+						opacity: '0',
+						transform: 'scale(0.6)'
+					},
+					'60%': {
+						opacity: '1',
+						transform: 'scale(1.06)'
+					},
+					'100%': {
+						opacity: '1',
+						transform: 'scale(1)'
+					}
+				},
+				'shimmer': {
+					'0%': {
+						backgroundPosition: '-200% 0'
+					},
+					'100%': {
+						backgroundPosition: '200% 0'
+					}
 				}
 			},
 			animation: {
 				'accordion-down': 'accordion-down 0.2s ease-out',
-				'accordion-up': 'accordion-up 0.2s ease-out'
+				'accordion-up': 'accordion-up 0.2s ease-out',
+				'card-enter': 'card-enter 0.4s cubic-bezier(0.22, 1, 0.36, 1) both',
+				'pop': 'pop 0.35s cubic-bezier(0.22, 1, 0.36, 1) both'
 			}
 		}
 	},

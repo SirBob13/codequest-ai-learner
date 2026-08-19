@@ -11,3 +11,6 @@ verify_jwt = true
 
 [functions.challenge-solution]
 verify_jwt = false
+
+[functions.challenge-hint]
+verify_jwt = false
